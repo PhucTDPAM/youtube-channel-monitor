@@ -11,7 +11,7 @@
 
   async function readSealed(url) {
     const res = await fetch(url, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`Không tải được dữ liệu (lỗi ${res.status})`);
+    if (!res.ok) throw Object.assign(new Error(`Không tải được dữ liệu (lỗi ${res.status})`), { status: res.status });
     const raw = new Uint8Array(await res.arrayBuffer());
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
     const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -37,8 +37,13 @@
     if (path in core.routes) return core.routes[path];
     const name = await shardName(path);
     if (!shards.has(name)) {
-      const res = await readSealed(`s/${name}.enc?v=${core.build}`).catch(() => ({}));
-      shards.set(name, res);
+      // Lỗi tạm thời không được nhớ lại: lần xem sau sẽ tải lại mảnh này.
+      try {
+        shards.set(name, await readSealed(`s/${name}.enc?v=${core.build}`));
+      } catch (err) {
+        if (err.status !== 404) throw new Error('Không tải được dữ liệu. Hãy thử lại sau ít phút.');
+        shards.set(name, {});
+      }
     }
     if (path in shards.get(name)) return shards.get(name)[path];
     throw new Error(path.startsWith('/api/published')

@@ -77,7 +77,6 @@ class SiteTest(unittest.TestCase):
         self.assertTrue((self.out / ".nojekyll").exists())
 
     def test_probe_prints_only_counts(self):
-        now = db.now_vn()
         with self.conn:
             self.conn.execute("UPDATE videos SET detail=?", (db.DETAIL_PRIVATE,))
         with mock.patch("builtins.print") as printed:
