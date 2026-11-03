@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube Channel Monitor</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>YouTube Channel Monitor</h1>
+    <p id="scan-summary" class="muted">Đang tải…</p>
+  </div>
+  <div class="actions">
+    <button id="size-btn" type="button" class="ghost"></button>
+    <button id="theme-btn" type="button" class="ghost"></button>
+    <button id="scan-btn" class="primary" type="button">Quét ngay</button>
+  </div>
+</header>
+<nav class="tabs" aria-label="Các trang">
+  <a href="#overview" data-tab="overview">Tổng quan</a>
+  <a href="#hidden" data-tab="hidden">Video ẩn <span id="hidden-count" class="count" hidden></span></a>
+  <a href="#published" data-tab="published">Video đăng</a>
+  <a href="#daily" data-tab="daily">Theo ngày</a>
+  <a href="#channels" data-tab="channels">Quản lý kênh</a>
+  <a href="#runs" data-tab="runs">Lịch sử quét</a>
+</nav>
+<div id="banner" class="banner" role="status" hidden></div>
+<main id="view"></main>
+<div id="tooltip" class="tooltip" role="status" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

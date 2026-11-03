@@ -1,0 +1,53 @@
+name: Monitor
+
+on:
+  schedule:
+    # Mỗi giờ, tránh đúng đầu giờ vì GitHub hay trễ lịch vào lúc đó.
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet cryptography==50.0.2
+      - name: Scan and build
+        run: python -m monitor.site cycle
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          DATA_PASSWORD: ${{ secrets.DATA_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MONITOR_NOTIFY_ISSUE: "1"
+          MONITOR_PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          include-hidden-files: true
+      - uses: actions/deploy-pages@v4
+      # GitHub tắt lịch của repo public sau 60 ngày không có hoạt động.
+      - name: Keep schedule active
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 3888000 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Keep schedule active"
+            git push
+          fi

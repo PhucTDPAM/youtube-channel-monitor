@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+data/
+.vercel/
+__pycache__/
+*.pyc
