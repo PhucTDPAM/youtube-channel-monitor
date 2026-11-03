@@ -23,7 +23,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from . import db, maintenance, notifier, reports, scanner
-from .youtube import YouTubeClient
+from .youtube import YouTubeClient, check_video_detail
 
 ITERATIONS = 600_000
 # Muối không cần bí mật, và phải cố định để trình duyệt nhớ được khoá qua các lần cập nhật.
@@ -200,6 +200,15 @@ def push_database(source, password):
     return name
 
 
+def print_probe(conn, limit=5, checker=check_video_detail):
+    """Thử lại vài video đã biết là riêng tư: nhiều "chưa rõ" nghĩa là YouTube đang chặn IP máy chủ."""
+    rows = conn.execute("SELECT video_id FROM videos WHERE detail=? ORDER BY video_id LIMIT ?",
+                        (db.DETAIL_PRIVATE, limit)).fetchall()
+    results = [checker(row["video_id"]) for row in rows]
+    print(f"Kiểm tra phân loại: riêng tư {results.count(db.DETAIL_PRIVATE)}/{len(results)}, "
+          f"chưa rõ {results.count(db.DETAIL_UNKNOWN)}/{len(results)}")
+
+
 def cycle(out="_site"):
     password = os.environ.get("DATA_PASSWORD")
     key = os.environ.get("YOUTUBE_API_KEY")
@@ -222,6 +231,7 @@ def cycle(out="_site"):
                 notifier.notify_run(conn, run_id, os.environ.get("MONITOR_PUBLIC_URL", ""))
             except Exception as err:
                 print("Lỗi gửi thông báo:", type(err).__name__)
+            print_probe(conn)
             shards = build_site(conn, out, password)
         finally:
             conn.close()

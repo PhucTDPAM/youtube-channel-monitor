@@ -40,7 +40,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-          include-hidden-files: true
       - uses: actions/deploy-pages@v4
       # GitHub tắt lịch của repo public sau 60 ngày không có hoạt động.
       - name: Keep schedule active

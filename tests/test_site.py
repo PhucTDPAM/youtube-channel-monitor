@@ -76,6 +76,14 @@ class SiteTest(unittest.TestCase):
         self.assertIn("Content-Security-Policy", html)
         self.assertTrue((self.out / ".nojekyll").exists())
 
+    def test_probe_prints_only_counts(self):
+        now = db.now_vn()
+        with self.conn:
+            self.conn.execute("UPDATE videos SET detail=?", (db.DETAIL_PRIVATE,))
+        with mock.patch("builtins.print") as printed:
+            site.print_probe(self.conn, checker=lambda _: db.DETAIL_PRIVATE)
+        self.assertEqual(printed.call_args[0][0], "Kiểm tra phân loại: riêng tư 1/1, chưa rõ 0/1")
+
     def test_missing_password_stops(self):
         with self.assertRaises(SystemExit):
             site.derive_key("", site.SITE_SALT)
